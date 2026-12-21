@@ -1,0 +1,34 @@
+# Web framework for the webhook endpoint
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+# Required by FastAPI to parse Twilio's form-encoded webhook POSTs.
+python-multipart==0.0.9
+
+# Loads .env into environment variables
+python-dotenv==1.0.1
+
+# Claude. (Anthropic SDK for the sandbox phase. For Bedrock later, swap to boto3 /
+# anthropic-bedrock behind the same client module in src/agent.py.)
+anthropic==0.39.0
+# anthropic 0.39 passes a `proxies` arg that httpx>=0.28 removed — pin below it.
+httpx==0.27.2
+
+# Postgres access (Supabase is plain Postgres underneath)
+psycopg[binary]==3.2.13
+# Warm connection pool — reuse connections instead of a ~1.3s fresh connect per query.
+psycopg-pool==3.2.4
+
+# Twilio for WhatsApp send (inbound arrives as a plain webhook POST, no SDK needed)
+twilio==9.3.0
+
+# Timezone data for zoneinfo (Europe/Berlin) — present on macOS, often missing in
+# slim Linux containers, so pin it for deploy.
+tzdata==2024.1
+
+google-cloud-speech==2.27.0
+# Voice replies (Sprachnotiz updates): Google Cloud Text-to-Speech, same EU posture
+# and service account as speech-to-text. See voice.synthesize.
+google-cloud-texttospeech==2.36.0
+
+pypdfium2==5.11.0
+pillow==11.3.0

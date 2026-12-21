@@ -1,0 +1,44 @@
+# Secrets — NEVER commit these. This is the single most important line in this file.
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Local tooling binaries (e.g. the ngrok binary downloaded for the live run)
+.tools/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs (and a reminder: logs must never contain user content or names — see config.py)
+*.log
+logs/
+
+# service-account keys — never commit
+secrets/
+
+# local TTS auditions (scripts/voice_demo.py)
+*.ogg
+
+# Local Claude Code settings
+.claude/
+
+# Local databases and build output
+*.sqlite
+*.sqlite3
+*.db
+dist/
+build/
+node_modules/
+.coverage
+htmlcov/

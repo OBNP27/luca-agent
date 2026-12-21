@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint (syntax errors, undefined names)
+        run: ruff check src scripts tests
+
+      - name: Unit tests
+        run: pytest -q
+        env:
+          # Dummy values: tests cover pure logic only, no network or database.
+          ANTHROPIC_API_KEY: test-key
+          DATABASE_URL: postgresql://test:test@localhost:1/test

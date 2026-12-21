@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luca — Dein Update</title>
+<meta name="robots" content="noindex">
+<!--
+  Luca web app — rebuilt 2026-07-05 from the launcher-redesign handoff:
+  Poke-style bottom-anchored HOME LAUNCHER (illustration, serif greeting, 4 cards),
+  PULL-UP SHEETS with iOS card-stack effect (dark shell #1B2F6E behind the cream
+  scroll surface, scale .918 recede), drag-to-dismiss, Über-Luca screen, Abmelden.
+  All actions remain WIRED: /api/action (remind/delegate + undo), /api/profile,
+  /api/partner; served at /app with window.__MARA_DATA__ inlined; MOCK fallback
+  for standalone viewing. Empty states everywhere.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,12..72,400;0,12..72,500;1,12..72,400;1,12..72,500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%23C7DBF5'/%3E%3Cpath d='M17.5 9.5 C16.2 17 16.4 26 17.2 34.5 C17.4 36.2 18.4 37 20 37.2 C24.8 37.8 29.6 37.4 33.5 36' fill='none' stroke='%231E3A8A' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='33' cy='13' r='2.4' fill='%231E3A8A'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#FBF7F0; --card:#FFFDF8; --tile:#DCE9FA; --field:#EDF2FB; --shell:#1B2F6E;
+  --amber:#F4C95D; --soft-btn:#1E3A8A; --soft-btn-h:#F4C95D; --partner-mute:#DCE9FA;
+  --ink:#1E3A8A; --body-t:#3A4C79; --muted:#66759B; --faint:#8C98B5;
+  --gold:#3D5DBE; --deep:#2C4A9E; --deep2:#3554AE; --muted2:#66759B;
+  --green:#3E7C4F; --green-bg:#E3F0DC; --wait:#3554AE; --wait-bg:#F8E8BF;
+  --line:rgba(30,58,138,.07); --line2:rgba(30,58,138,.16);
+  --grad-dark:#1B2F6E;
+  --grad-stage:#C7DBF5;
+  --serif:'Newsreader',serif; --sans:'Hanken Grotesk',system-ui,sans-serif;
+  --sheet-ease:cubic-bezier(.32,.72,0,1);
+}
+*{box-sizing:border-box;}
+/* overscroll-behavior: kill Chrome's pull-to-refresh — a downward sheet-drag must
+   move the sheet, never reload the page. Scroll chaining stays inside the app. */
+html,body{overscroll-behavior-y:none;}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;}
+::selection{background:var(--amber);color:var(--ink);}
+button,input{font-family:inherit;}
+@keyframes confirmIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Poke-style sheet motion: fade + subtle zoom, symmetric in/out. No slide. */
+@keyframes sheetIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes sheetOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.95)}}
+@keyframes backdropIn{from{opacity:0}to{opacity:1}}
+@keyframes backdropOut{to{opacity:0}}
+
+/* ---- shell: DARK frame behind cream scroll surface (needed for card-stack fx).
+   Desktop: framed on honey desk. Mobile ≤520px: full-bleed. ---- */
+.stage{--desk-pad:clamp(10px,3.2vw,40px);min-height:100vh;background:var(--grad-stage) url('/luca-watercolor-bg.webp') center/cover no-repeat fixed;display:flex;justify-content:center;align-items:center;padding:var(--desk-pad);}
+.frame{width:100%;max-width:412px;height:calc(100dvh - 2*var(--desk-pad));max-height:880px;background:var(--shell);border-radius:36px;
+  box-shadow:0 34px 64px -26px rgba(58,46,40,.45),0 6px 16px rgba(30,58,138,.12);
+  position:relative;overflow:hidden;display:flex;flex-direction:column;}
+#mara-scroll{flex:1;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:18px 20px 28px;background:var(--bg);
+  transform-origin:top center;transition:transform .2s ease-out,border-radius .2s ease-out;will-change:transform;}
+/* Receded page shows only a clean rounded sliver above the sheet (Poke email-list look) */
+.frame.sheet-open #mara-scroll{transform:scale(.94) translateY(10px);border-radius:30px;overflow:hidden;}
+   /* home: launcher is the bottom — no pinned CTA */
+@media (max-width:520px){
+  /* display:block (not centered flex): 100vh stage vs 100dvh frame differ while
+     Safari's bars are visible — centering showed the dark shell as a top band. */
+  .stage{padding:0;background:var(--shell);display:block;min-height:100dvh;}
+  .frame{max-width:none;height:100dvh;max-height:none;border-radius:0;box-shadow:none;}
+  #mara-scroll{padding:calc(14px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));}
+  .frame.home #mara-scroll{padding-bottom:calc(20px + env(safe-area-inset-bottom));}
+}
+/* Short screens: shrink the decorative tree so the launcher cards stay in view */
+@media (max-height:760px){
+  .home-illu svg{width:150px;height:130px;}
+  .h-hero{font-size:29px;}
+}
+.scr{animation:screenIn .3s ease both;}
+
+/* ---- Verbindungen screen ---- */
+.conn-bar{display:flex;align-items:center;gap:8px;margin:2px 0 18px;flex-wrap:wrap;}
+.conn-chip{background:transparent;color:#8C98B5;border:none;font:600 13px/1 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;cursor:pointer;}
+.conn-chip.on{background:var(--tile);color:var(--ink);}
+.conn-add{margin-left:auto;background:var(--ink);color:#FBF7F0;border:none;font:600 13px/1 inherit;font-family:inherit;padding:9px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;}
+.conn-row{display:flex;align-items:center;gap:13px;background:#FFFDF8;border:1px solid rgba(30,58,138,.10);border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:pointer;box-shadow:0 2px 8px rgba(30,58,138,.05);}
+.conn-row .nm{font-weight:700;color:var(--ink);font-size:15px;display:flex;align-items:center;gap:7px;}
+.conn-row .nm .dot-on{width:7px;height:7px;border-radius:50%;background:#34A853;display:inline-block;}
+.conn-row .sub{font-size:13px;color:#66759B;margin-top:2px;}
+.conn-row .chev{margin-left:auto;color:#8C98B5;flex-shrink:0;}
+@media (max-width:480px){ .conn-chip{padding:8px 10px;font-size:12.5px;} .conn-add{padding:8px 10px;font-size:12.5px;} .conn-bar{gap:6px;} }
+/* ---- connect modal (Verbindung hinzufügen) ---- */
+.connect-pop{position:absolute;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:22px;}
+.connect-pop .pop-backdrop{position:absolute;inset:0;background:rgba(27,47,110,.34);animation:backdropIn .15s ease both;}
+.connect-card{position:relative;background:#FBF7F0;border-radius:24px;padding:30px 22px 18px;max-width:360px;width:100%;box-shadow:0 30px 80px -22px rgba(27,47,110,.5);animation:sheetIn .18s var(--sheet-ease) both;text-align:center;}
+.connect-card .backx{position:absolute;left:10px;top:10px;background:none;border:none;color:var(--ink);font-size:20px;padding:8px 12px;cursor:pointer;}
+.connect-card .closex{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:18px;background:var(--tile);border:none;color:var(--ink);font-size:18px;line-height:36px;text-align:center;cursor:pointer;}
+.confetti{position:absolute;inset:0;z-index:71;pointer-events:none;}
+.connect-doodle{display:block;margin:2px auto 12px;}
+.connect-title{font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:26px;color:var(--ink);letter-spacing:-.01em;margin:0 0 10px;}
+.connect-sub{font-size:14.5px;line-height:1.55;color:#66759B;margin:0 auto 20px;max-width:300px;}
+.prov-row{display:flex;align-items:center;gap:12px;width:100%;background:#FFFDF8;border:1px solid rgba(30,58,138,.10);border-radius:16px;padding:15px 16px;margin-bottom:10px;font:600 15.5px/1 inherit;color:var(--ink);text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(30,58,138,.05);font-family:inherit;}
+.prov-row .chev{margin-left:auto;color:#8C98B5;}
+.prov-row.soon{opacity:.85;}
+.prov-row .soonlbl{margin-left:auto;font-size:12px;font-weight:600;color:#8C98B5;}
+.connect-foot{font-size:12.5px;color:#8C98B5;margin:10px 0 2px;}
+/* ---- pull-up sheet ---- */
+.sheet-backdrop{position:absolute;inset:0;z-index:60;background:rgba(27,47,110,.34);animation:backdropIn .15s ease both;}
+.sheet-backdrop.closing{animation:backdropOut .15s ease both;}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:61;background:var(--bg);border-radius:32px 32px 0 0;height:calc(100% - 34px);
+  display:flex;flex-direction:column;box-shadow:0 -6px 24px -12px rgba(27,47,110,.35);
+  transform-origin:center;animation:sheetIn .2s ease-out both;}
+.sheet.closing{animation:sheetOut .2s ease-out both;pointer-events:none;}
+@media (prefers-reduced-motion:reduce){
+  .sheet,.sheet.closing,.sheet-backdrop,.sheet-backdrop.closing,.scr,.home-col{animation-duration:.01ms!important;}
+  #mara-scroll{transition:none!important;}
+}
+.sheet-grab{padding:11px 0 3px;display:flex;justify-content:center;flex-shrink:0;touch-action:none;cursor:grab;}
+.sheet-grab>div{width:38px;height:5px;border-radius:3px;background:rgba(30,58,138,.18);}
+.sheet-x{display:none;position:absolute;top:16px;right:16px;z-index:5;width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;background:#DCE9FA;color:#6B5B50;align-items:center;justify-content:center;transition:background .15s ease;}
+.sheet-x:hover{background:#C7DBF5;}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:8px 20px 28px;}
+/* Desktop: sheet is a centered floating modal (Poke desktop style) — inset on all
+   sides, rounded everywhere, X to close, no grab handle, no background recede. */
+@media (min-width:521px){
+  .sheet{top:0;left:0;right:0;bottom:0;height:auto;border-radius:36px;box-shadow:none;}
+  .sheet-backdrop{display:none;}
+  .sheet-grab{display:none;}
+  .sheet-x{display:flex;}
+  .sheet-body{padding:24px 26px 30px;}
+  .sheet-head{padding-right:48px;}   /* keep the 'Alle offen' link clear of the X */
+  .frame.sheet-open #mara-scroll{transform:none;border-radius:0;}
+}
+.sheet-title{font-family:var(--serif);font-weight:500;font-size:26px;letter-spacing:-.01em;color:var(--ink);margin:2px 0 14px;}
+
+/* ---- home launcher ---- */
+.home-col{animation:screenIn .3s ease both;min-height:100%;display:flex;flex-direction:column;}
+.home-spacer{flex:1 1 auto;min-height:8px;}
+.launcher{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.lc{display:flex;align-items:center;gap:15px;background:var(--card);border:1px solid rgba(30,58,138,.08);border-radius:22px;padding:19px 18px;
+  box-shadow:0 1px 2px rgba(30,58,138,.05);cursor:pointer;text-align:left;transition:transform .15s ease;}
+.lc:hover{transform:translateY(-1px);}
+.lc--wide{grid-column:1 / -1;}
+.lc--half{flex-direction:column;gap:14px;align-items:flex-start;padding:18px;}
+.lc--one{background:var(--tile);border-color:rgba(61,93,190,.3);position:relative;}
+.lc--dark{background:var(--grad-dark);border:none;box-shadow:0 8px 20px -10px rgba(27,47,110,.5);}
+.lc-tile{width:44px;height:44px;border-radius:13px;background:var(--tile);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.lc--one .lc-tile{background:#FBEFCB;}
+.lc--dark .lc-tile{background:rgba(244,201,93,.16);}
+.lc-title{display:block;font-size:17px;font-weight:600;color:var(--ink);}
+.lc--half .lc-title{font-size:16.5px;}
+.lc--dark .lc-title{color:var(--bg);}
+.lc-sub{display:block;font-size:13.5px;color:var(--muted);margin-top:2px;}
+.lc--half .lc-sub{font-size:13px;}
+.lc--one .lc-sub{color:#3554AE;}
+.lc--dark .lc-sub{color:#8FA8D9;}
+.lc-badge{position:absolute;top:16px;right:16px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#F4C95D;color:var(--ink);font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+
+/* ---- headers ---- */
+.top{display:flex;align-items:center;justify-content:space-between;padding:8px 0 26px;gap:8px;}
+.top-date{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:.04em;}
+.icon-btn{width:34px;height:34px;border-radius:50%;background:#DCE9FA;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;padding:0;color:var(--muted);}
+.plain-btn{background:none;border:none;cursor:pointer;padding:0;display:flex;color:var(--ink);}
+.top-back{display:flex;align-items:center;gap:6px;padding:8px 0 20px;}
+.back{background:none;border:none;cursor:pointer;color:var(--ink);font-size:26px;line-height:1;padding:0 8px 0 0;flex-shrink:0;}
+.title{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;margin:0;line-height:1.12;}
+.h-hero{font-size:34px;margin:0 0 8px;}
+.h-back{font-size:30px;line-height:1.1;}
+.h-back--sm{font-size:28px;}
+.h-back--xs{font-size:26px;line-height:1.14;}
+.age{font-size:16px;color:var(--muted);margin-left:2px;}
+.lede{font-size:16px;line-height:1.5;color:var(--muted);margin:0 0 22px;}
+.lede--tight{margin:0 0 18px;font-size:15px;line-height:1.55;}
+.sec{font-size:12.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;}
+.sec--day{margin:0 0 8px;}
+.link-more{font-size:13px;font-weight:600;color:#3554AE;text-decoration:none;cursor:pointer;}
+
+/* ---- cards + rows ---- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 2px rgba(30,58,138,.05);}
+.card--list{padding:6px 18px;margin-bottom:26px;}
+.card--menu{padding:0 18px;}
+.card--day{border-radius:18px;padding:2px 16px;margin-bottom:18px;}
+.mb-lg{margin-bottom:28px;}
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);}
+.row:last-child{border-bottom:none;}
+.trow{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid rgba(58,46,40,.06);}
+.trow:last-child{border-bottom:none;}
+.ttime{width:46px;flex-shrink:0;font-size:14px;font-weight:700;color:var(--deep);}
+.day{width:42px;height:42px;border-radius:13px;background:var(--tile);display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:700;color:var(--deep);flex-shrink:0;}
+.row-main{flex:1;min-width:0;}
+.row-title{font-size:16px;font-weight:600;}
+.row-sub{font-size:14px;color:var(--muted);margin-top:2px;}
+.kid-tag{background:var(--soft-btn);color:var(--deep);font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:999px;text-decoration:none;flex-shrink:0;white-space:nowrap;cursor:pointer;border:none;}
+.ic{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ic--done{background:var(--green-bg);}
+.ic--wait{background:var(--wait-bg);}
+.pchip{display:inline-flex;align-items:center;gap:6px;background:var(--partner-mute);color:var(--muted2);font-size:12px;font-weight:600;padding:4px 11px 4px 4px;border-radius:999px;flex-shrink:0;}
+.pchip--dim{opacity:.65;}
+.pchip .pi{width:18px;height:18px;border-radius:50%;background:#AECBEF;display:flex;align-items:center;justify-content:center;font-size:9.5px;color:var(--deep);}
+.quip{font-family:var(--serif);font-style:italic;font-size:15.5px;color:var(--faint);margin:4px 0 4px 49px;}
+
+/* ---- chips / segmented ---- */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 16px;scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{font-size:13.5px;font-weight:600;padding:8px 15px;border-radius:999px;cursor:pointer;white-space:nowrap;flex-shrink:0;background:var(--card);color:var(--muted2);border:1.5px solid rgba(30,58,138,.14);}
+.chip--on{background:var(--amber);color:var(--ink);border-color:transparent;}
+.seg{display:flex;gap:4px;background:var(--field);border-radius:999px;padding:4px;margin-bottom:14px;}
+.seg button{flex:1;font-size:14px;font-weight:600;padding:9px;border:none;border-radius:999px;cursor:pointer;background:transparent;color:var(--muted);transition:all .15s ease;}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(30,58,138,.12);}
+.pill{font-size:13.5px;font-weight:600;padding:8px 15px;border-radius:999px;cursor:pointer;white-space:nowrap;flex-shrink:0;background:var(--card);color:var(--muted2);border:1.5px solid rgba(30,58,138,.14);}
+.pill--on{background:var(--card);color:var(--ink);border-color:transparent;box-shadow:0 1px 3px rgba(30,58,138,.12);}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 22px;margin:0 -20px;scrollbar-width:none;}
+.filters::-webkit-scrollbar{display:none;}
+
+/* ---- action card ---- */
+.action{background:var(--card);border:1px solid rgba(30,58,138,.08);border-radius:20px;padding:20px 18px;box-shadow:0 1px 2px rgba(30,58,138,.05);margin-bottom:12px;}
+.action--hero{margin-bottom:34px;}
+.action-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;}
+.action-title{flex:1;font-size:16.5px;font-weight:600;line-height:1.4;}
+.due-pill{background:var(--tile);color:var(--deep2);font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;flex-shrink:0;white-space:nowrap;}
+.chips-inline{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap;}
+.chip-sm{font-size:12px;font-weight:600;padding:4px 11px;border-radius:999px;}
+.chip-kid{background:var(--soft-btn);color:var(--deep);}
+.chip-due{background:var(--tile);color:var(--deep2);}
+.btn-primary{width:100%;background:var(--soft-btn);color:#FBF7F0;transition:background .18s ease,color .18s ease;font-size:16px;font-weight:600;padding:14px 20px;border:none;border-radius:999px;cursor:pointer;transition:background .15s ease;}
+.btn-primary:hover{background:var(--soft-btn-h);color:var(--ink);}
+.btn-secondary{width:100%;background:var(--card);color:var(--ink);font-size:15px;font-weight:600;padding:13px 10px;border:1.5px solid var(--line2);border-radius:999px;cursor:pointer;margin-top:10px;transition:border-color .15s ease;}
+.btn-secondary:hover{border-color:rgba(30,58,138,.3);}
+.confirm{display:flex;align-items:center;gap:12px;background:var(--field);border-radius:16px;padding:14px 16px;animation:confirmIn .35s ease both;}
+.confirm .ic{width:30px;height:30px;background:var(--green-bg);}
+.confirm-text{flex:1;font-size:15px;font-weight:500;line-height:1.4;}
+.undo{background:none;border:none;cursor:pointer;color:var(--faint);font-size:13.5px;font-weight:500;padding:4px 2px;flex-shrink:0;}
+.err-line{font-size:13.5px;color:#A05A3C;margin-top:10px;}
+
+/* ---- empty states ---- */
+.empty{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;text-align:center;color:var(--faint);font-size:15px;line-height:1.55;}
+.empty b{color:var(--muted);font-weight:600;}
+.empty-big{text-align:center;padding:56px 20px;}
+.empty-big p{font-family:var(--serif);font-size:22px;line-height:1.4;color:var(--muted);margin:0;}
+.link-center{color:#3554AE;font-size:14.5px;font-weight:600;text-decoration:none;cursor:pointer;}
+.center{text-align:center;}
+.hint-center{font-size:13.5px;color:var(--faint);line-height:1.6;margin:24px 0 0;text-align:center;}
+
+/* ---- kid detail / settings / lists / forms / abo (unchanged patterns) ---- */
+.context{background:var(--card);border:1px solid rgba(30,58,138,.08);border-radius:20px;padding:20px 18px;margin-bottom:28px;}
+.context-text{font-size:16.5px;line-height:1.6;color:#3A4C79;}
+.context-note{font-size:13.5px;color:var(--faint);margin-top:12px;line-height:1.45;}
+.profile-block{display:flex;flex-direction:column;align-items:center;gap:10px;margin:6px 0 26px;}
+.avatar-lg{width:70px;height:70px;border-radius:50%;background:#DCE9FA;display:flex;align-items:center;justify-content:center;color:var(--gold);}
+.profile-name{font-family:var(--serif);font-weight:500;font-size:23px;color:var(--ink);}
+.menu-item{width:100%;display:flex;align-items:center;gap:14px;padding:16px 0;border:none;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;color:var(--ink);}
+.menu-item:last-child{border-bottom:none;}
+.menu-item .lbl{flex:1;min-width:0;}
+.menu-item .lbl b{display:block;font-size:16px;font-weight:600;color:var(--ink);}
+.menu-item .lbl span{display:block;font-size:13px;color:var(--faint);margin-top:1px;}
+.chev{color:#8FA8D9;flex-shrink:0;}
+.mt-24{margin-top:24px;}
+.krow{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;cursor:pointer;background:none;border-left:none;border-right:none;border-top:none;width:100%;text-align:left;}
+.krow:last-child{border-bottom:none;}
+.kinit{width:44px;height:44px;border-radius:50%;background:var(--tile);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink);flex-shrink:0;}
+.add-dashed{width:100%;background:transparent;border:1.5px dashed rgba(61,93,190,.5);border-radius:20px;padding:15px 18px;cursor:pointer;display:flex;align-items:center;gap:12px;color:#3554AE;font-size:15.5px;font-weight:600;transition:background .15s ease;}
+.add-dashed:hover{background:#DCE9FA;}
+.add-dashed .plus{width:36px;height:36px;border-radius:50%;background:#DCE9FA;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.delegate{background:var(--card);border:1px solid rgba(30,58,138,.08);border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(30,58,138,.05);margin-bottom:14px;}
+.delegate-top{display:flex;align-items:center;gap:14px;}
+.delegate-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.delegate-name b{font-size:17px;font-weight:600;}
+.rel-tag{background:var(--tile);color:var(--deep);font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;}
+.delegate-phone{font-size:14px;color:var(--muted);margin-top:3px;}
+.delegate-status{font-size:13.5px;color:var(--faint);margin-top:12px;padding-top:12px;border-top:1px solid var(--line);}
+.text-btn{background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;font-weight:600;padding:0;}
+.confirm-block{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);}
+.confirm-block p{font-size:14.5px;color:#3A4C79;line-height:1.5;margin:0 0 13px;}
+.confirm-block .row-btns{display:flex;gap:10px;}
+.btn-sm-dark{background:var(--ink);color:var(--bg);font-size:14.5px;font-weight:600;padding:11px 18px;border:none;border-radius:999px;cursor:pointer;}
+.btn-sm-ghost{background:var(--card);color:var(--ink);font-size:14.5px;font-weight:600;padding:11px 18px;border:1.5px solid var(--line2);border-radius:999px;cursor:pointer;}
+.field-input{width:100%;border:1px solid rgba(30,58,138,.1);background:var(--field);border-radius:16px;padding:15px 18px;outline:none;font-size:16px;color:var(--ink);}
+.phone-field{display:flex;align-items:center;gap:10px;background:var(--field);border:1px solid rgba(30,58,138,.1);border-radius:16px;padding:12px 16px;}
+.phone-field .flag{font-size:19px;line-height:1;}
+.phone-field .cc{font-size:16px;color:var(--muted2);font-weight:500;}
+.phone-field input{flex:1;border:none;background:transparent;outline:none;font-size:16px;color:var(--ink);min-width:0;}
+.form-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;}
+.field-label{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 10px;}
+.field-row{display:flex;gap:10px;align-items:center;}
+.save-btn{width:52px;height:52px;flex-shrink:0;border-radius:16px;background:var(--soft-btn);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px rgba(30,58,138,.3);}
+.field-help{font-size:13px;color:var(--faint);line-height:1.5;margin:10px 2px 0;}
+.rel-chip{cursor:pointer;font-size:14px;font-weight:500;padding:9px 15px;border-radius:999px;color:var(--ink);border:1.5px solid var(--line2);background:var(--card);transition:all .15s ease;}
+.rel-chip--on{border-color:#F4C95D;background:var(--soft-btn);}
+.btn-text{width:100%;background:none;border:none;cursor:pointer;color:var(--muted);font-size:14.5px;font-weight:600;padding:14px 0 0;}
+.tile-ic{width:40px;height:40px;border-radius:12px;background:var(--tile);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--deep);}
+.trial{display:flex;align-items:center;gap:13px;padding:16px 18px;margin-bottom:30px;}
+.plan{padding:22px 20px;border-radius:22px;margin-bottom:18px;}
+.plan-name{font-family:var(--serif);font-weight:500;font-size:26px;color:var(--ink);margin:0 0 6px;}
+.plan-desc{font-size:14.5px;line-height:1.5;color:var(--muted);margin:0 0 16px;}
+.plan-price{display:flex;align-items:baseline;gap:8px;}
+.plan-price b{font-family:var(--serif);font-weight:500;font-size:34px;color:var(--ink);}
+.plan-price span{font-size:15px;color:var(--muted);}
+.plan-sub{font-size:13px;color:var(--faint);margin-top:4px;}
+.feats{margin-top:18px;padding-top:16px;border-top:1px solid rgba(30,58,138,.08);}
+.feats-head{font-size:13.5px;color:var(--muted2);font-weight:600;margin-bottom:13px;}
+.feat{display:flex;align-items:flex-start;gap:11px;margin-bottom:12px;}
+.feat:last-child{margin-bottom:0;}
+.feat .chk{width:22px;height:22px;border-radius:50%;background:var(--amber);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.feat span{font-size:15px;color:#3A4C79;line-height:1.45;}
+.btn-block-dark{width:100%;background:var(--grad-dark);color:var(--bg);font-size:17px;font-weight:600;padding:16px;border:none;border-radius:999px;cursor:pointer;box-shadow:0 8px 20px -8px rgba(27,47,110,.5);}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="tree" viewBox="0 0 48 48"><path d="M17.5 9.5 C16.2 17 16.4 26 17.2 34.5 C17.4 36.2 18.4 37 20 37.2 C24.8 37.8 29.6 37.4 33.5 36" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="33" cy="13" r="2.4" fill="currentColor"></circle></symbol></svg>
+
+<div class="stage">
+  <div class="frame home" id="frame">
+    <div id="mara-scroll"><div id="app"></div></div>
+    
+    <div id="sheet-root"></div>
+  </div>
+</div>
+
+<script>
+var MOCK_DATA = {
+  userName:"Anna", today:"Sonntag, 6. Juli", phone:"1522 2936123", plz:"50823", email:"",
+  week:[
+    {day:"Mo", title:"Zahnarzt", sub:"8:30", kidId:"tom", kidTag:"Tom"},
+    {day:"Mo", title:"Schwimmen", sub:"15:00 · Schwimmbeutel!", kidId:"lena", kidTag:"Lena"},
+    {day:"Di", title:"U-Untersuchung", sub:"9:30", kidId:"tom", kidTag:"Tom"},
+    {day:"Mi", title:"Fußballtraining", sub:"17:00", kidId:"lena", kidTag:"Lena"},
+    {day:"Mi", title:"Elternabend", sub:"19:00"},
+    {day:"Sa", title:"Mias Geburtstag", sub:"14:00", kidId:"lena", kidTag:"Lena"}
+  ],
+  tasks:[
+    {id:"t1", title:"Einverständnis Schulausflug unterschreiben", kidId:"lena", kidTag:"Lena", due:"bis Mittwoch", status:"needs"},
+    {id:"t2", title:"Kita-Beitrag überweisen", kidId:null, kidTag:"", due:"bis Freitag", status:"needs"},
+    {id:"t3", title:"Geschenk für Mia", kidId:"lena", kidTag:"Lena", status:"partner", statusLine:"erinnert · sagt bis Freitag"},
+    {id:"t4", title:"Wocheneinkauf", kidId:null, kidTag:"", status:"done", statusLine:"Di", by:"partner"},
+    {id:"t5", title:"Sportbeutel besorgt", kidId:"lena", kidTag:"Lena", status:"done", statusLine:"Sa"}
+  ],
+  kids:{
+    lena:{name:"Lena", age:"5 Jahre", context:"Liebt Pferde und Malen · beste Freundin: Mia · Schwimmkurs montags",
+      upcoming:[{day:"Mo",title:"Schwimmen",sub:"15:00"},{day:"Sa",title:"Mias Geburtstag",sub:"14:00"}], openIds:["t1"]},
+    tom:{name:"Tom", age:"2 Jahre", context:"Liebt Bagger und alles mit Rädern · Mittagsschlaf um 13:00",
+      upcoming:[{day:"Di",title:"U-Untersuchung",sub:"9:30"}], openIds:[]}
+  },
+  delegates:[{id:"partner", name:"Markus", phone:"+49 151 2345 6789", relation:"Partner", status:"Übernimmt meist: Einkauf, Termine"}]
+};
+var DATA = MOCK_DATA;
+
+(function(){
+  var app = document.getElementById('app');
+  var frame = document.getElementById('frame');
+  var scroller = document.getElementById('mara-scroll');
+  var sheetRoot = document.getElementById('sheet-root');
+  var s;
+
+  var esc = function(t){ return (t==null?"":String(t)).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); };
+  /* the hand-drawn L glyph (transparent PNG render, aspect 419:667) — height pins
+     the size so it drops in wherever the old square SVG sat */
+  var tree = function(sz){ return '<img src="/luca-l.webp" alt="" height="'+sz+'" width="'+Math.round(sz*0.628)+'" style="display:block" aria-hidden="true">'; };
+  var chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+  var checkIc = function(sz,st){ return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="'+st+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>'; };
+  var clockIc = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3554AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>';
+  var backHdr = function(target, title, cls){ return '<header class="top-back"><button class="back" data-nav="'+target+'" aria-label="Zurück">←</button><h1 class="title '+(cls||'h-back')+'">'+title+'</h1></header>'; };
+  function partnerName(){ return (DATA.delegates && DATA.delegates.length) ? DATA.delegates[0].name : null; }
+  function pchip(name, dim){ return '<span class="pchip'+(dim?' pchip--dim':'')+'"><span class="pi">'+esc(name.charAt(0))+'</span>'+esc(name)+'</span>'; }
+  function greeting(){ var h=new Date().getHours(); return h<5?"Hallo":h<11?"Guten Morgen":h<18?"Guten Tag":"Guten Abend"; }
+  var DAY_LONG = {Mo:"Montag",Di:"Dienstag",Mi:"Mittwoch",Do:"Donnerstag",Fr:"Freitag",Sa:"Samstag",So:"Sonntag"};
+
+  /* ---- backend ---- */
+  function post(url, body){
+    return fetch(url, {method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false}; }).then(function(j){ j._status=r.status; return j; }); });
+  }
+  function taskById(id){ return (DATA.tasks||[]).filter(function(t){return t.id===id;})[0]; }
+  function runAction(taskId, kind){
+    s.actions[taskId] = {state:"pending", kind:kind};
+    render();
+    var action = kind==="partner" ? "delegate" : "remind";
+    phCap('task_action', {action:action});
+    var mock = (DATA === MOCK_DATA);
+    post('/api/action', {action:action, task_id:taskId}).then(function(j){
+      if (j.ok || (mock && j._status===undefined)) {
+        s.actions[taskId] = {state:"done", kind:kind};
+        // keep DATA truthful so counts/lists/sheets stay right without a reload
+        var t = taskById(taskId);
+        if (t && kind==="partner"){ t.status="partner"; t.statusLine="übergeben"; }
+      } else {
+        s.actions[taskId] = {state:"error", kind:kind, error:j.error};
+      }
+      render();
+    }).catch(function(){
+      // network failure is NOT success — show the honest error, let her retry
+      s.actions[taskId] = mock ? {state:"done", kind:kind} : {state:"error", kind:kind};
+      if (mock && kind==="partner"){ var t=taskById(taskId); if(t){ t.status="partner"; t.statusLine="übergeben"; } }
+      render();
+    });
+  }
+  function undoAction(taskId){
+    var a = s.actions[taskId]; if(!a) return;
+    var action = a.kind==="partner" ? "undo_delegate" : "undo_remind";
+    phCap('task_action', {action:action});
+    delete s.actions[taskId];
+    if (a.kind==="partner"){ var t = taskById(taskId); if(t && t.status==="partner"){ t.status="needs"; t.statusLine=null; } }
+    render();
+    post('/api/action', {action:action, task_id:taskId}).catch(function(){});
+  }
+  var CONFIRM = {
+    remind: "Alles klar — ich erinnere dich rechtzeitig ✓",
+    partner: function(){ return "Erledigt — ich schreib "+(partnerName()||"deinem Partner")+" und bleib dran ✓"; }
+  };
+  var ERRORS = { no_partner:"Dafür brauche ich erst eine Nummer — füg deinen Partner in den Einstellungen hinzu.",
+                 partner_opted_out:"Dein Partner möchte gerade keine Nachrichten von mir bekommen." };
+
+  function actionBody(id){
+    var a = s.actions[id];
+    if (a && a.state !== "error"){
+      var txt = a.kind==="partner" ? CONFIRM.partner() : CONFIRM.remind;
+      if (a.state==="pending") txt = "Moment …";
+      return '<div class="confirm"><span class="ic">'+checkIc(15,"#3E7C4F")+'</span>'+
+        '<div class="confirm-text">'+esc(txt)+'</div>'+
+        (a.state==="done" ? '<button class="undo" data-undo="'+id+'">Rückgängig</button>' : '')+'</div>';
+    }
+    var err = (a && a.state==="error") ? '<div class="err-line">'+esc(ERRORS[a.error]||"Das hat gerade nicht geklappt — probier es gleich nochmal.")+'</div>' : '';
+    if (!partnerName()){
+      return '<div><button class="btn-primary" data-act="remind" data-task="'+id+'">Erinner mich</button>'+
+        '<div class="field-help" style="text-align:center;margin-top:10px">Zum Abgeben fehlt noch jemand — <a class="link-center" style="font-size:13px" data-nav="partner">Partner hinzufügen</a></div>'+err+'</div>';
+    }
+    return '<div>'+
+      '<button class="btn-primary" data-act="partner" data-task="'+id+'">An Partner abgeben</button>'+
+      '<button class="btn-secondary" data-act="remind" data-task="'+id+'">Erinner mich</button>'+err+'</div>';
+  }
+
+  /* ============ HOME (launcher) ============ */
+  function screenHome(){
+    var tasks = DATA.tasks||[];
+    var weekN = (DATA.week||[]).length;
+    var pname = partnerName();
+    var partnerOpen = tasks.filter(function(t){return t.status==="partner";}).length;
+    var needsN = tasks.filter(function(t){return t.status==="needs";}).length;
+
+    var weekSub = weekN ? (weekN===1 ? "1 Termin diese Woche" : weekN+" Termine diese Woche") : "Noch nichts eingetragen";
+    var tasksSub = pname
+      ? (partnerOpen ? esc(pname)+" übernimmt "+partnerOpen : "Nichts abgegeben gerade")
+      : "Abgeben & dranbleiben";
+    var oneSub = needsN ? "Wartet auf dich" : "Alles erledigt";
+    var badge = needsN ? '<span class="lc-badge">'+needsN+'</span>' : '';
+
+    var illu = '<div class="home-illu" style="display:flex;align-items:center;justify-content:center;padding:6px 0 10px;">'+
+      '<svg width="210" height="190" viewBox="0 0 230 200" fill="none" aria-hidden="true" style="max-width:88%;height:auto;">'+
+      '<circle cx="115" cy="95" r="70" fill="#DCE9FA"></circle>'+
+      '<path d="M190 38 l2.1 5.4 5.8 .4 -4.4 3.8 1.4 5.6 -4.9 -3.1 -4.9 3.1 1.4 -5.6 -4.4 -3.8 5.8 -.4 Z" fill="none" stroke="#93A9D4" stroke-width="1.8" stroke-linejoin="round" opacity=".8" transform="rotate(12 190 44)"></path>'+
+      '<path d="M38 52 l1.5 3.8 4 .3 -3 2.6 .9 3.9 -3.4 -2.2 -3.4 2.2 .9 -3.9 -3 -2.6 4 -.3 Z" fill="none" stroke="#93A9D4" stroke-width="1.6" stroke-linejoin="round" opacity=".7" transform="rotate(-9 38 58)"></path>'+
+      '<circle cx="52" cy="146" r="2.6" fill="none" stroke="#93A9D4" stroke-width="1.6" opacity=".7"></circle>'+
+      '<g transform="translate(67,47) scale(2)"><path d="M17.5 9.5 C16.2 17 16.4 26 17.2 34.5 C17.4 36.2 18.4 37 20 37.2 C24.8 37.8 29.6 37.4 33.5 36" fill="none" stroke="#1E3A8A" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="33" cy="13" r="2.4" fill="#1E3A8A"></circle></g>'+
+      '</svg></div>';
+
+    return '<div class="home-col">'+
+      '<header class="top">'+
+        '<button class="plain-btn" data-nav="about" aria-label="Über Luca">'+tree(30)+'</button>'+
+        '<div class="top-date">'+esc(DATA.today)+'</div>'+
+        '<button class="icon-btn" data-nav="settings" aria-label="Einstellungen"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"></circle><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"></path></svg></button>'+
+      '</header>'+
+      '<div class="home-spacer"></div>'+illu+
+      '<h1 class="title h-hero">'+greeting()+', '+esc(DATA.userName||'')+'.</h1>'+
+      '<p class="lede">Dein Überblick — alles, was gerade zählt.</p>'+
+      '<div class="launcher">'+
+        '<button class="lc lc--wide" data-sheet="week">'+
+          '<span class="lc-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2C4A9E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect><path d="M3.5 9.5h17"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg></span>'+
+          '<span style="flex:1;min-width:0"><span class="lc-title">Wochen-Update</span><span class="lc-sub">'+weekSub+'</span></span>'+chev+
+        '</button>'+
+        '<button class="lc lc--half" data-sheet="tasks">'+
+          '<span class="lc-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2C4A9E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M8.4 12.2l2.5 2.5 4.7-5.4"></path></svg></span>'+
+          '<span><span class="lc-title">Aufgaben</span><span class="lc-sub">'+tasksSub+'</span></span>'+
+        '</button>'+
+        '<button class="lc lc--half lc--one" data-sheet="one">'+badge+
+          '<span class="lc-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3554AE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.6a6 6 0 0 0-12 0c0 5.7-2.4 7.4-2.4 7.4h16.8S18 14.3 18 8.6Z"></path><path d="M10.4 19.4a1.9 1.9 0 0 0 3.2 0"></path></svg></span>'+
+          '<span><span class="lc-title">Eine Sache noch</span><span class="lc-sub">'+oneSub+'</span></span>'+
+        '</button>'+
+        '<a class="lc lc--wide lc--dark" href="https://wa.me/490000000000" target="_blank" rel="noopener" style="text-decoration:none">'+
+          '<span class="lc-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4C95D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.4a8 8 0 0 1-11.7 7.1L4 20l1.5-4.8A8 8 0 1 1 20.5 11.4Z"></path></svg></span>'+
+          '<span style="flex:1;min-width:0"><span class="lc-title">Chat mit Luca</span><span class="lc-sub">Frag mich alles — direkt in WhatsApp</span></span>'+
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>'+
+        '</a>'+
+      '</div>'+
+    '</div>';
+  }
+
+  /* ============ SHEET CONTENT ============ */
+  function sheetWeekHtml(){
+    var kids = DATA.kids||{};
+    var kidIds = Object.keys(kids);
+    var chips = '<button class="chip'+(s.weekFilter==="Alle"?' chip--on':'')+'" data-wf="Alle">Alle</button>'+
+      kidIds.map(function(id){ var n=kids[id].name;
+        return '<button class="chip'+(s.weekFilter===n?' chip--on':'')+'" data-wf="'+esc(n)+'">'+esc(n)+'</button>'; }).join('');
+    var items = (DATA.week||[]).filter(function(r){ return s.weekFilter==="Alle" || r.kidTag===s.weekFilter; });
+    var body;
+    if (!items.length){
+      body = (DATA.week||[]).length
+        ? '<div class="empty">Für '+esc(s.weekFilter)+' steht diese Woche nichts an.</div>'
+        : '<div class="empty">Diese Woche ist noch nichts eingetragen.<br>Sag Luca einfach, was ansteht — er merkt sich alles.</div>';
+    } else {
+      var groups = []; var last=null;
+      items.forEach(function(r){ if(last && last.day===r.day) last.items.push(r); else { last={day:r.day, items:[r]}; groups.push(last);} });
+      body = groups.map(function(g){
+        var rows = g.items.map(function(r){
+          var m = /^(\d{1,2}:\d{2})\s*(?:·\s*(.*))?$/.exec(r.sub||"");
+          var time = m ? m[1] : "";
+          var note = m && m[2] ? m[2] : (m ? "" : (r.sub||""));
+          var tag = r.kidId ? '<button class="kid-tag" data-nav="kid" data-kid="'+esc(r.kidId)+'">'+esc(r.kidTag)+'</button>' : '';
+          return '<div class="trow"><div class="ttime">'+esc(time)+'</div>'+
+            '<div class="row-main"><div class="row-title">'+esc(r.title)+'</div>'+(note?'<div class="row-sub" style="font-size:13.5px">'+esc(note)+'</div>':'')+'</div>'+tag+'</div>';
+        }).join('');
+        return '<div class="sec sec--day">'+esc(DAY_LONG[g.day]||g.day)+'</div><div class="card card--day">'+rows+'</div>';
+      }).join('');
+    }
+    return '<h2 class="sheet-title">Diese Woche</h2><div class="chips">'+chips+'</div>'+body;
+  }
+
+  function suggestionsCardHtml(){
+    var sugg = DATA.suggestions||[];
+    if (!sugg.length) return '';
+    var rows = sugg.map(function(x){
+      var due = x.due ? ' · bis '+esc(x.due) : '';
+      return '<div class="row" style="gap:10px;align-items:flex-start">'+
+        '<span style="flex:1"><b>'+esc(x.title)+'</b>'+
+        '<div class="sub" style="font-size:12.5px;color:#66759B">'+esc(x.context||'Aus deinen Mails')+due+'</div></span>'+
+        '<button class="text-btn" style="color:#34A853;font-weight:700" data-act="sugg-accept" data-sid="'+esc(x.id)+'">Ja</button>'+
+        '<button class="text-btn" data-act="sugg-decline" data-sid="'+esc(x.id)+'">Nein</button></div>';
+    }).join('');
+    return '<div class="sec" style="margin-bottom:10px">Aus deinen Mails</div>'+
+      '<div class="card" style="padding:6px 16px;margin-bottom:20px">'+rows+'</div>'+
+      '<p class="field-help" style="margin:-12px 0 20px">Vorschläge aus deinem Postfach — eingetragen wird nur, was du bestätigst.</p>';
+  }
+
+  function sheetTasksHtml(){
+    var tasks = DATA.tasks||[];
+    var pname = partnerName();
+    var seg = '<div class="seg">'+
+      '<button class="'+(s.aufgabenTab==="partner"?"on":"")+'" data-tab="partner">Abgegeben</button>'+
+      '<button class="'+(s.aufgabenTab==="mine"?"on":"")+'" data-tab="mine">Meine Aufgaben</button></div>';
+    var body;
+    if (s.aufgabenTab==="partner"){
+      var open = tasks.filter(function(t){return t.status==="partner";});
+      var done = tasks.filter(function(t){return t.status==="done" && t.by==="partner";});
+      if (!pname){
+        body = '<div class="empty">Hier landet alles, was du abgibst — und Luca hakt nach, bis es erledigt ist.<br><a class="link-center" style="font-size:14px" data-nav="partner">Partner hinzufügen →</a></div>';
+      } else if (!open.length && !done.length){
+        body = '<div class="empty">Gerade liegt nichts bei '+esc(pname)+'.<br>Gib einfach etwas ab — <b>ich bleib dran.</b></div>';
+      } else {
+        var rows = open.map(function(t){
+          return '<div class="row" style="gap:13px"><span class="ic ic--wait">'+clockIc+'</span>'+
+            '<div class="row-main"><div class="row-title" style="font-size:15.5px">'+esc(t.title)+'</div><div class="row-sub" style="font-size:13.5px">'+esc(t.statusLine||"übergeben")+'</div></div>'+pchip(pname)+'</div>';
+        }).concat(done.map(function(t){
+          return '<div class="row" style="gap:13px"><span class="ic ic--done">'+checkIc(17,"#3E7C4F")+'</span>'+
+            '<div class="row-main"><div class="row-title" style="font-size:15.5px;color:var(--muted2)">'+esc(t.title)+'</div><div class="row-sub" style="font-size:13.5px;color:var(--faint)">erledigt'+(t.statusLine?' · '+esc(t.statusLine):'')+'</div></div>'+pchip(pname,true)+'</div>';
+        })).join('');
+        body = '<div class="card" style="padding:6px 18px 14px;margin-bottom:26px">'+rows+
+          '<p class="quip">Du musst nicht nachhaken — ich bleib dran.</p></div>';
+      }
+    } else {
+      var mineOpen = tasks.filter(function(t){return t.status==="needs";});
+      var mineDone = tasks.filter(function(t){return t.status==="done" && t.by!=="partner";});
+      if (!mineOpen.length && !mineDone.length){
+        body = '<div class="empty">Nichts offen bei dir — genieß es.</div>';
+      } else {
+        var rows2 = mineOpen.map(function(t){
+          return '<div class="row" style="gap:13px"><span class="ic ic--wait">'+clockIc+'</span>'+
+            '<div class="row-main"><div class="row-title" style="font-size:15.5px">'+esc(t.title)+'</div><div class="row-sub" style="font-size:13.5px">offen'+(t.due?' · '+esc(t.due):'')+'</div></div></div>';
+        }).concat(mineDone.map(function(t){
+          return '<div class="row" style="gap:13px"><span class="ic ic--done">'+checkIc(17,"#3E7C4F")+'</span>'+
+            '<div class="row-main"><div class="row-title" style="font-size:15.5px;color:var(--muted2)">'+esc(t.title)+'</div><div class="row-sub" style="font-size:13.5px;color:var(--faint)">erledigt'+(t.statusLine?' · '+esc(t.statusLine):'')+'</div></div></div>';
+        })).join('');
+        body = '<div class="card" style="padding:6px 18px 12px;margin-bottom:26px">'+rows2+'</div>';
+      }
+    }
+    return suggestionsCardHtml()+'<h2 class="sheet-title">Aufgaben</h2>'+seg+body;
+  }
+
+  function sheetOneHtml(){
+    var one = (DATA.tasks||[]).filter(function(t){return t.status==="needs";})[0];
+    var head = '<div class="sheet-head" style="display:flex;align-items:baseline;justify-content:space-between;margin:2px 0 14px">'+
+      '<h2 class="sheet-title" style="margin:0">Eine Sache noch</h2>'+
+      '<a class="link-more" data-nav="tasks">Alle offen →</a></div>';
+    if (!one){
+      return head+'<div class="empty-big"><p>Alles erledigt. Genieß den Moment.</p></div>';
+    }
+    return head+'<div class="action action--hero">'+
+      '<div class="action-head"><div class="action-title">'+esc(one.title)+'</div>'+(one.due?'<span class="due-pill">'+esc(one.due)+'</span>':'')+'</div>'+
+      actionBody(one.id)+'</div>';
+  }
+
+  function renderSheet(){
+    if (!s.sheet){ sheetRoot.innerHTML=''; frame.classList.remove('sheet-open'); return; }
+    frame.classList.add('sheet-open');
+    var inner = s.sheet==="week" ? sheetWeekHtml() : s.sheet==="tasks" ? sheetTasksHtml() : sheetOneHtml();
+    sheetRoot.innerHTML =
+      '<div class="sheet-backdrop" data-close-sheet></div>'+
+      '<div class="sheet" data-mara-sheet>'+
+        '<div class="sheet-grab"><div></div></div>'+
+        '<button class="sheet-x" data-close-sheet aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>'+
+        '<div class="sheet-body" data-sheet-scroll>'+inner+'</div>'+
+      '</div>';
+  }
+
+  /* ============ FULL SCREENS ============ */
+  function screenKid(){
+    var kid = (DATA.kids||{})[s.kidId];
+    if (!kid) return screenHome();
+    var up = (kid.upcoming||[]).map(function(r){
+      return '<div class="row"><div class="day">'+esc(r.day)+'</div>'+
+        '<div class="row-main"><div class="row-title">'+esc(r.title)+'</div><div class="row-sub">'+esc(r.sub)+'</div></div></div>';
+    }).join('');
+    var upBlock = up ? '<div class="card card--list">'+up+'</div>'
+      : '<div class="empty" style="margin-bottom:26px">Nichts Anstehendes für '+esc(kid.name)+' gerade.</div>';
+    var open = (kid.openIds||[]).map(function(id){
+      var t = (DATA.tasks||[]).filter(function(x){return x.id===id;})[0]; if(!t) return '';
+      return '<div class="action"><div class="action-head"><div class="action-title">'+esc(t.title)+'</div>'+(t.due?'<span class="due-pill">'+esc(t.due)+'</span>':'')+'</div>'+actionBody(t.id)+'</div>';
+    }).join('');
+    var openBlock = open || '<div class="empty" style="margin-bottom:30px">Nichts offen für '+esc(kid.name)+' gerade.</div>';
+    return '<div class="scr">'+
+      '<header class="top-back"><button class="back" data-nav="update" aria-label="Zurück">←</button>'+
+        '<h1 class="title h-back">'+esc(kid.name)+'</h1><span class="age">'+esc(kid.age)+'</span></header>'+
+      '<div class="context"><div class="context-text">'+esc(kid.context)+'</div>'+
+        '<div class="context-note">Stimmt was nicht? Sag\'s Luca einfach in WhatsApp.</div></div>'+
+      '<div class="sec">Demnächst</div>'+upBlock+
+      '<div class="sec">Offen</div>'+openBlock+'</div>';
+  }
+
+  function screenTasks(){
+    var f = s.filter;
+    var kids = DATA.kids||{};
+    var kidNames = Object.keys(kids).map(function(id){ return kids[id].name; });
+    var labels = ["Alle"].concat(kidNames).concat(partnerName()?["Partner"]:[]);
+    var pass = function(t){ return f==="Alle" || (f==="Partner" ? t.status==="partner" : (t.kidTag||"")===f); };
+    var list = (DATA.tasks||[]).filter(pass);
+    var needs = list.filter(function(t){return t.status==="needs";});
+    var partner = list.filter(function(t){return t.status==="partner";});
+    var done = list.filter(function(t){return t.status==="done";});
+    var pills = labels.map(function(l){
+      return '<button class="pill'+(f===l?' pill--on':'')+'" data-filter="'+esc(l)+'">'+esc(l)+'</button>';
+    }).join('');
+    var html = '<div class="scr">'+
+      '<header class="top-back"><button class="back" data-nav="update" aria-label="Zurück">←</button>'+
+        '<h1 class="title h-back--sm">Was gerade offen ist.</h1></header>'+
+      '<div class="filters">'+pills+'</div>';
+    if (!needs.length && !partner.length && !done.length){
+      return html+'<div class="empty-big"><p>Alles erledigt. Genieß den Moment.</p></div></div>';
+    }
+    if (needs.length){
+      html += '<div class="mb-lg"><div class="sec">Braucht dich</div>'+
+        needs.map(function(t){
+          var tags = (t.kidTag?'<span class="chip-sm chip-kid">'+esc(t.kidTag)+'</span>':'')+(t.due?'<span class="chip-sm chip-due">'+esc(t.due)+'</span>':'');
+          return '<div class="action"><div class="action-head"><div style="flex:1;min-width:0"><div class="action-title" style="font-size:16px">'+esc(t.title)+'</div><div class="chips-inline">'+tags+'</div></div></div>'+actionBody(t.id)+'</div>';
+        }).join('')+'</div>';
+    }
+    if (partner.length){
+      var pname = partnerName();
+      html += '<div class="mb-lg"><div class="sec">Beim Partner</div><div class="card card--list" style="margin-bottom:0">'+
+        partner.map(function(t){
+          return '<div class="row"><span class="ic ic--wait">'+clockIc+'</span>'+
+            '<div class="row-main"><div class="row-title" style="font-size:15.5px">'+esc(t.title)+'</div><div class="row-sub" style="font-size:13.5px">'+esc(t.statusLine||"")+' · ich bleib dran</div></div>'+(pname?pchip(pname):'')+'</div>';
+        }).join('')+'</div></div>';
+    }
+    if (done.length){
+      html += '<div style="margin-bottom:20px"><button class="menu-item" style="border:none;padding:4px 0 10px" data-act="toggle-done">'+
+        '<span class="sec" style="margin:0">Erledigt diese Woche · '+done.length+'</span>'+
+        '<span style="font-size:14px;color:var(--gold);font-weight:600;margin-left:auto">'+(s.doneExpanded?"Ausblenden ▾":"Anzeigen ▸")+'</span></button>';
+      if (s.doneExpanded){
+        html += '<div class="card card--list" style="margin-bottom:0">'+
+          done.map(function(t){
+            return '<div class="row"><span class="ic ic--done">'+checkIc(17,"#3E7C4F")+'</span>'+
+              '<div class="row-main"><div class="row-title" style="font-size:15.5px;color:var(--muted2)">'+esc(t.title)+'</div><div class="row-sub" style="font-size:13.5px;color:var(--faint)">'+esc(t.statusLine||"")+'</div></div></div>';
+          }).join('')+'</div>';
+      }
+      html += '</div>';
+    }
+    return html+'</div>';
+  }
+
+  function screenSettings(){
+    var kids = DATA.kids||{};
+    var kidNames = Object.keys(kids).map(function(id){return kids[id].name;}).join(", ") || "Noch niemand eingetragen";
+    var partnerSummary = (DATA.delegates||[]).map(function(d){return d.name;}).join(", ") || "Noch niemand eingetragen";
+    function item(attr, icon, title, sub){
+      return '<button class="menu-item" '+attr+'>'+icon+'<span class="lbl"><b>'+title+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</span>'+chev+'</button>';
+    }
+    var icKids='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.6 19a5.4 5.4 0 0 1 10.8 0"></path><path d="M16 6.4a3 3 0 0 1 0 5.2"></path><path d="M18.4 19a5.4 5.4 0 0 0-2.8-4.7"></path></svg>';
+    var icPartner='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1"></path><circle cx="9.5" cy="8" r="3.2"></circle><path d="M16 3.6a3.2 3.2 0 0 1 0 6.1"></path><path d="M21 20v-1a4 4 0 0 0-3-3.8"></path></svg>';
+    var icConn='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.66 0l2.5-2.5a4 4 0 1 0-5.66-5.66l-1.2 1.2"></path><path d="M14 11a4 4 0 0 0-5.66 0l-2.5 2.5a4 4 0 1 0 5.66 5.66l1.2-1.2"></path></svg>';
+    var icBell='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.6a6 6 0 0 0-12 0c0 5.7-2.4 7.4-2.4 7.4h16.8S18 14.3 18 8.6Z"></path><path d="M10.4 19.4a1.9 1.9 0 0 0 3.2 0"></path></svg>';
+    var icProfile='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"></circle><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"></path></svg>';
+    var icAbo='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M3 10h18"></path></svg>';
+    var icOut='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8"></path><path d="M11 12h9"></path><path d="M17 8l4 4-4 4"></path></svg>';
+    return '<div class="scr">'+
+      '<header class="top-back" style="padding-bottom:12px"><button class="back" data-nav="update" aria-label="Zurück">←</button>'+
+        '<h1 class="title h-back--sm">Einstellungen</h1></header>'+
+      '<div class="profile-block"><div class="avatar-lg"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"></circle><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"></path></svg></div>'+
+        '<div class="profile-name">'+esc(DATA.userName||'')+'</div></div>'+
+      '<div class="sec" style="margin-bottom:12px">Familie</div>'+
+      '<div class="card card--menu" style="margin-bottom:24px">'+
+        item('data-nav="kids"', icKids, "Kinder", kidNames)+
+        item('data-nav="partner"', icPartner, "Partner & Vertretung", partnerSummary)+
+        item('data-nav="connections"', icConn, "Verbindungen", (DATA.calendar&&DATA.calendar.connected)?"Kalender verbunden ✓":"Kalender & E-Mail")+
+      '</div>'+
+      '<div class="sec" style="margin-bottom:12px">Konto</div>'+
+      '<div class="card card--menu" style="margin-bottom:24px">'+
+        item('data-nav="profile"', icProfile, "Profil", "")+
+        item('data-act="noop"', icBell, "Ruhe & Erinnerungen", "Wie oft Luca sich meldet")+
+        item('data-nav="abo"', icAbo, "Abo", "")+
+        item('data-act="logout"', icOut, "Abmelden", "")+
+      '</div>'+
+      '<p class="hint-center" style="margin-top:4px">Wenn\'s dir mal zu viel wird, schreib Luca einfach ‚Pause\'.</p>'+
+    '</div>';
+  }
+
+  function screenAbout(){
+    function link(href, icon, title){
+      return '<a class="menu-item" style="text-decoration:none" href="'+href+'" target="_blank" rel="noopener">'+icon+'<span class="lbl"><b>'+title+'</b></span>'+chev+'</a>';
+    }
+    var icInfo='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
+    var icFaq='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6"></path><path d="M12 17h.01"></path></svg>';
+    var icLock='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>';
+    var icDoc='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h13l3 4v8H4Z"></path><path d="M4 10h16"></path></svg>';
+    var icMail='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#8A7560" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v13H7l-3 3Z"></path></svg>';
+    return '<div class="scr">'+
+      '<header class="top-back" style="padding-bottom:8px"><button class="back" data-nav="update" aria-label="Zurück">←</button></header>'+
+      '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin:14px 0 24px;color:var(--ink)">'+tree(52)+
+        '<div style="font-family:var(--serif);font-weight:500;font-size:26px">Luca</div></div>'+
+      '<div class="card card--menu" style="margin-bottom:20px">'+
+        link('https://tellmara.com', icInfo, 'So funktioniert Luca')+
+        link('https://tellmara.com', icFaq, 'Häufige Fragen')+
+        link('https://tellmara.com/datenschutz.html', icLock, 'Datenschutz')+
+        link('https://tellmara.com/impressum.html', icDoc, 'Impressum')+
+      '</div>'+
+      '<div class="card card--menu" style="margin-bottom:22px">'+
+        link('mailto:hello@example.com', icMail, 'Kontakt & Hilfe')+
+      '</div>'+
+      '<p class="center" style="font-size:13px;color:var(--faint);line-height:1.5;margin:0">Mit ❤️ für Familien gemacht.<br>Daten in Europa.</p>'+
+    '</div>';
+  }
+
+  function screenKids(){
+    var kids = DATA.kids||{};
+    var ids = Object.keys(kids);
+    var rows = ids.map(function(id){
+      var k = kids[id];
+      return '<button class="krow" data-nav="kid" data-kid="'+esc(id)+'"><div class="kinit">'+esc(k.name.charAt(0))+'</div>'+
+        '<div class="row-main"><div class="row-title">'+esc(k.name)+'</div><div class="row-sub" style="font-size:13.5px">'+esc(k.age)+'</div></div>'+chev+'</button>';
+    }).join('');
+    var body = rows
+      ? '<div class="card" style="padding:4px 18px">'+rows+'</div>'
+      : '<div class="empty">Noch keine Kinder eingetragen.<br>Erzähl Luca einfach von ihnen — Name und Alter reichen.</div>';
+    return '<div class="scr">'+backHdr("settings","Kinder")+body+
+      '<p class="hint-center">Neues Kind? Sag\'s Luca einfach in WhatsApp — er trägt es ein.</p></div>';
+  }
+
+  function screenPartner(){
+    var cards = (DATA.delegates||[]).map(function(d){
+      var rel = d.relation ? '<span class="rel-tag">'+esc(d.relation)+'</span>' : '';
+      var status = d.status ? '<div class="delegate-status">'+esc(d.status)+'</div>' : '';
+      var tail;
+      if (s.removeConfirm===d.id){
+        tail = '<div class="confirm-block"><p>'+esc(d.name)+' entfernen? Luca gibt dieser Person keine Aufgaben mehr; Offenes geht zurück auf deine Liste.</p>'+
+          '<div class="row-btns"><button class="btn-sm-dark" data-remove-confirm="'+esc(d.id)+'">Entfernen</button>'+
+          '<button class="btn-sm-ghost" data-remove-cancel="1">Abbrechen</button></div></div>';
+      } else {
+        tail = '<div style="margin-top:14px"><button class="text-btn" data-remove="'+esc(d.id)+'">Entfernen</button></div>';
+      }
+      return '<div class="delegate"><div class="delegate-top"><div class="kinit" style="width:48px;height:48px;font-size:19px">'+esc(d.name.charAt(0))+'</div>'+
+        '<div class="row-main"><div class="delegate-name"><b>'+esc(d.name)+'</b>'+rel+'</div><div class="delegate-phone">'+esc(d.phone||'')+'</div></div></div>'+
+        status+tail+'</div>';
+    }).join('');
+    if (!cards && !s.addOpen){
+      cards = '<div class="empty" style="margin-bottom:14px">Noch niemand eingetragen.<br>Füg jemanden hinzu — Luca übernimmt das Nachhaken für dich.</div>';
+    }
+    var addBlock;
+    if (s.addOpen){
+      var chips = ["Partner","Oma/Opa","Babysitter","Andere"].map(function(l){
+        return '<button type="button" class="rel-chip'+(s.fRelation===l?' rel-chip--on':'')+'" data-rel="'+esc(l)+'">'+esc(l)+'</button>';
+      }).join('');
+      addBlock = '<div class="delegate">'+
+        '<input class="field-input" style="margin-bottom:12px" type="text" placeholder="Name" value="'+esc(s.fName)+'" data-input="fName">'+
+        '<div class="phone-field" style="margin-bottom:16px"><span class="flag">🇩🇪</span><span class="cc">+49</span><input type="tel" placeholder="WhatsApp-Nummer" value="'+esc(s.fPhone)+'" data-input="fPhone"></div>'+
+        '<div class="form-label">Beziehung (optional)</div>'+
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">'+chips+'</div>'+
+        '<button class="btn-primary" style="box-shadow:0 4px 12px -4px rgba(30,58,138,.3)" data-act="add-person">Hinzufügen</button>'+
+        '<button class="btn-text" data-act="add-close">Abbrechen</button>'+
+        '<p class="field-help">Ich schreib dieser Person erst, wenn du die erste Aufgabe abgibst — kein Spam, sie kann jederzeit STOP sagen.</p>'+
+      '</div>';
+    } else {
+      addBlock = '<button class="add-dashed" data-act="add-open"><span class="plus"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#B0852E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"></path></svg></span>Person hinzufügen</button>';
+    }
+    return '<div class="scr">'+backHdr("settings","Partner &amp; Vertretung","h-back--xs")+
+      '<p class="lede lede--tight">Diese Personen bekommen Aufgaben direkt per WhatsApp — sie brauchen keine App.</p>'+
+      cards + addBlock +
+      '<p class="hint-center">Du kannst jederzeit jemanden hinzufügen oder entfernen — oder Luca einfach in WhatsApp sagen, wer was übernehmen soll.</p></div>';
+  }
+
+  function screenConnections(){
+    var g='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8H1.2v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4.1-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8L20.1 3A12 12 0 0 0 1.2 6.6l4.1 3.1A7.2 7.2 0 0 1 12 4.8z"/></svg>';
+    var chev='<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+    var c = DATA.calendar || {};
+    var f = s.connFilter || "alle";
+    function chip(id,label){ return '<button class="conn-chip'+(f===id?' on':'')+'" data-act="conn-filter" data-f="'+id+'">'+label+'</button>'; }
+    var bar = '<div class="conn-bar">'+chip("alle","Alle")+chip("konten","E-Mail")+chip("kalender","Kalender")+
+      '<button class="conn-add" data-act="open-connect">+ Hinzufügen</button></div>';
+    var rows = '';
+    var accts = c.accounts || [];
+    if (accts.length){
+      // one row per Google account; each = Konto AND Kalender → shows under every filter
+      rows = accts.map(function(a){
+        var open = s.connOpen === a.id;
+        var dot = a.ok ? '<span class="dot-on"></span>' : '<span class="dot-on" style="background:#D9A400" title="Verbindung prüfen — bitte neu verbinden"></span>';
+        var sub = a.gmail ? 'Google · E-Mail &amp; Kalender' : 'Google · nur Kalender';
+        return '<div class="conn-row" data-act="conn-toggle" data-id="'+a.id+'"><span>'+g+'</span>'+
+          '<span><span class="nm">'+esc(a.email)+' '+dot+'</span><div class="sub">'+sub+'</div></span>'+
+          (open ? '<button class="text-btn" style="margin-left:auto" data-act="cal-disconnect" data-id="'+a.id+'">Trennen</button>' : chev)+'</div>';
+      }).join('');
+    } else {
+      rows = '<div class="empty" style="padding:26px 10px">Noch nichts verbunden. Verbinde dein Postfach oder deinen Kalender — Elternbriefe, Einladungen und Termine landen dann automatisch bei Luca.</div>';
+    }
+    return '<div class="scr">'+backHdr("settings","Verbindungen")+bar+rows+
+      '</div>';
+  }
+
+  function screenAbo(){
+    var price = s.billing==="year" ? "149 €" : "14,99 €";
+    var unit  = s.billing==="year" ? "/ Jahr" : "/ Monat";
+    var sub   = s.billing==="year" ? "2 Monate geschenkt" : "Monatlich abgerechnet";
+    function feat(t){ return '<div class="feat"><span class="chk">'+checkIc(13,"#3A2E28")+'</span><span>'+t+'</span></div>'; }
+    var card='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2C4A9E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M3 10h18"></path></svg>';
+    return '<div class="scr">'+backHdr("settings","Abo")+
+      '<div class="card trial"><span class="tile-ic">'+card+'</span>'+
+        '<div class="row-main"><div class="row-title" style="font-size:16px">Testphase</div><div class="row-sub" style="font-size:13.5px">Kostenlos</div></div></div>'+
+      '<div class="sec" style="margin-bottom:12px">Upgrade</div>'+
+      '<div class="seg" style="margin-bottom:20px"><button class="'+(s.billing==="month"?"on":"")+'" data-bill="month">Monatlich</button>'+
+        '<button class="'+(s.billing==="year"?"on":"")+'" data-bill="year">Jährlich</button></div>'+
+      '<div class="card plan"><div class="plan-name">Familien-Tarif</div>'+
+        '<p class="plan-desc">Alles drin für die ganze Familie — unbegrenzt.</p>'+
+        '<div class="plan-price"><b>'+price+'</b><span>'+unit+'</span></div>'+
+        '<div class="plan-sub">'+sub+'</div>'+
+        '<div class="feats"><div class="feats-head">Enthalten:</div>'+
+          feat("Für die ganze Familie, bis zu 4 Kinder")+feat("Unbegrenzt erfassen, erinnern, abgeben")+
+          feat("Wochenüberblick jeden Sonntag")+feat("Aufgaben abgeben — Luca hakt nach")+
+        '</div></div>'+
+      '<button class="btn-block-dark" data-act="noop">Abo starten</button>'+
+      '<button class="btn-text" data-act="noop">Alle Details ansehen</button></div>';
+  }
+
+  function screenProfile(){
+    var save = function(field){ return '<button class="save-btn" data-save="'+field+'" aria-label="Speichern">'+checkIc(20,"#3A2E28")+'</button>'; };
+    return '<div class="scr">'+backHdr("settings","Profil")+
+      '<div class="field-label">Benutzername</div>'+
+      '<div class="field-row" style="margin-bottom:24px"><input class="field-input" type="text" placeholder="Name eingeben" value="'+esc(s.profUser)+'" data-input="profUser">'+save("name")+'</div>'+
+      '<div class="field-label">Telefonnummer</div>'+
+      '<div class="phone-field" style="margin-bottom:8px;opacity:.75"><span class="flag">🇩🇪</span><span class="cc">+49</span><input type="tel" value="'+esc(s.profPhone)+'" readonly></div>'+
+      '<p class="field-help" style="margin-bottom:24px">Deine Nummer ist dein Zugang über WhatsApp — zum Ändern schreib Luca kurz.</p>'+
+      '<div class="field-label">Postleitzahl</div>'+
+      '<div class="field-row"><input class="field-input" type="text" inputmode="numeric" maxlength="5" placeholder="z. B. 50823" value="'+esc(s.profPlz)+'" data-input="profPlz">'+save("plz")+'</div>'+
+      '<p class="field-help">Damit ich Schulferien und Tipps für eure Gegend kenne — kein Muss.</p>'+
+      (s.profileSaved ? '<div class="confirm" style="margin-top:22px"><span class="ic">'+checkIc(15,"#3E7C4F")+'</span><div class="confirm-text">Gespeichert ✓</div></div>' : '')+
+    '</div>';
+  }
+
+  var SCREENS = { update:screenHome, kid:screenKid, tasks:screenTasks, settings:screenSettings, about:screenAbout,
+                  kids:screenKids, partner:screenPartner, connections:screenConnections, abo:screenAbo, profile:screenProfile };
+
+  function render(){
+    frame.classList.toggle('home', s.screen==='update');
+    app.innerHTML = (SCREENS[s.screen] || screenHome)();
+    renderSheet();
+  }
+  function clearFinishedActions(){
+    Object.keys(s.actions).forEach(function(id){
+      if (s.actions[id].state !== "pending") delete s.actions[id];
+    });
+  }
+  function nav(screen, kidId){
+    closeSheet(true);
+    clearFinishedActions();
+    s.screen = screen; if (kidId) s.kidId = kidId; s.profileSaved=false;
+    render(); scroller.scrollTop = 0;
+  }
+  function openSheet(name){ phCap('sheet_opened', {sheet:name}); s.sheet = name; renderSheet(); }
+  function closeSheet(instant){
+    if (!s || !s.sheet) return;
+    clearFinishedActions();
+    if (instant){ s.sheet=null; renderSheet(); return; }
+    var el = sheetRoot.querySelector('[data-mara-sheet]');
+    var bd = sheetRoot.querySelector('.sheet-backdrop');
+    // Poke-style close: fade + zoom-out (200ms), backdrop fade (150ms), both from
+    // the same frame; background un-scales in parallel. Unmount on animationend.
+    frame.classList.remove('sheet-open');
+    if (!el){ s.sheet=null; renderSheet(); return; }
+    el.style.transform=''; el.style.transition='';  // drop any drag offset — no slide
+    el.style.animation='';                           // un-block the .closing animation
+    el.classList.add('closing');
+    if (bd) bd.classList.add('closing');
+    var done=false;
+    var finish=function(){ if(done) return; done=true; if(s){ s.sheet=null; renderSheet(); } };
+    el.addEventListener('animationend', finish, {once:true});
+    setTimeout(finish, 260);  // safety net (reduced-motion, missed event)
+  }
+
+  function boot(){
+    s = { screen:"update", kidId:Object.keys(DATA.kids||{})[0]||null, filter:"Alle", weekFilter:"Alle",
+          aufgabenTab:"partner", actions:{}, doneExpanded:false, billing:"month", sheet:null,
+          addOpen:false, fName:"", fPhone:"", fRelation:"", removeConfirm:null,
+          profUser:DATA.userName||"", profPhone:DATA.phone||"", profPlz:DATA.plz||"", profileSaved:false };
+    render();
+  }
+
+  /* ---- drag-to-dismiss (mobile) ----
+     Raw TOUCH events, not pointer events: WebKit (all iPhone browsers) fires
+     pointercancel the instant native scrolling wins, so the sheet stopped following
+     the finger. Rules: gesture starts on grab/header, or on content at scrollTop 0;
+     first move decides — downward commits the drag (preventDefault from then on),
+     upward abandons it so the content scrolls natively. */
+  var drag = null;
+  document.addEventListener('touchstart', function(e){
+    if(!s || !s.sheet || drag) return;
+    if(window.matchMedia('(min-width:521px)').matches) return;  // desktop modal: no drag
+    var sheet = e.target.closest && e.target.closest('[data-mara-sheet]');
+    if(!sheet) return;
+    var content = sheet.querySelector('[data-sheet-scroll]');
+    var t = e.touches[0];
+    var inHeader = t.clientY - sheet.getBoundingClientRect().top < 46;
+    var atTop = content ? content.scrollTop <= 0 : true;
+    if(!inHeader && !atTop) return;
+    drag = {sheet:sheet, startY:t.clientY, dy:0, committed:false,
+            lastY:t.clientY, lastT:e.timeStamp, v:0};
+    sheet.style.transition = 'none';
+    // CRITICAL: the open animation (fill-mode both) overrides inline transforms —
+    // with it active the sheet ignores every translateY we set while dragging.
+    sheet.style.animation = 'none';
+  }, {capture:true, passive:true});
+
+  document.addEventListener('touchmove', function(e){
+    if(!drag) return;
+    var t = e.touches[0];
+    var dy = t.clientY - drag.startY;
+    if(!drag.committed){
+      if(dy < -4){ drag = null; return; }        // finger moved up → let content scroll
+      if(dy > 4){ drag.committed = true; }        // downward → the sheet is ours now
+      else return;
+    }
+    e.preventDefault();                           // block native scroll/pull-to-refresh
+    drag.dy = Math.max(0, dy);
+    var dt = e.timeStamp - drag.lastT;
+    if(dt > 0){ drag.v = (t.clientY - drag.lastY) / dt; }
+    drag.lastY = t.clientY; drag.lastT = e.timeStamp;
+    drag.sheet.style.transform = 'translateY(' + drag.dy + 'px)';
+  }, {capture:true, passive:false});
+
+  function dragSlideOut(el){
+    // drag-dismiss keeps the physical metaphor: the sheet continues DOWN and
+    // disappears at the bottom (fade+zoom stays for taps/Escape).
+    var bd = sheetRoot.querySelector('.sheet-backdrop');
+    if(bd) bd.classList.add('closing');
+    frame.classList.remove('sheet-open');
+    el.style.transition = 'transform .26s ease-out';
+    el.style.transform = 'translateY(110%)';
+    var done=false;
+    var finish=function(){ if(done) return; done=true; if(s){ s.sheet=null; renderSheet(); } };
+    el.addEventListener('transitionend', finish, {once:true});
+    setTimeout(finish, 320);
+  }
+  function endDrag(cancelled){
+    if(!drag) return;
+    var el = drag.sheet, dy = drag.dy, v = drag.v, was = drag.committed; drag = null;
+    if(!was){ el.style.transition=''; return; }
+    var flick = v > 0.5 && dy > 30;               // quick pull → dismiss even if short
+    if(!cancelled && (dy > 110 || flick)){
+      dragSlideOut(el);
+    } else {
+      el.style.transition = 'transform .32s var(--sheet-ease)';
+      el.style.transform = 'translateY(0)';
+    }
+  }
+  document.addEventListener('touchend', function(){ endDrag(false); }, true);
+  document.addEventListener('touchcancel', function(){ endDrag(true); }, true);
+
+  /* ---- pull-to-refresh on the HOME screen ----
+     overscroll-behavior:none killed the browser's native reload gesture (needed so
+     sheet drags don't reload the page) — so home gets its own: pull down from the
+     top of the launcher, past 90px the page reloads (fresh data). */
+  var ptr = null;
+  document.addEventListener('touchstart', function(e){
+    if(!s || s.sheet || s.screen !== 'update' || ptr) return;
+    if(window.matchMedia('(min-width:521px)').matches) return;
+    if(scroller.scrollTop > 0) return;
+    ptr = {startY:e.touches[0].clientY, dy:0, committed:false};
+  }, {capture:true, passive:true});
+  document.addEventListener('touchmove', function(e){
+    if(!ptr || drag) { if(drag) ptr = null; return; }
+    var dy = e.touches[0].clientY - ptr.startY;
+    if(!ptr.committed){
+      if(dy < -4 || scroller.scrollTop > 0){ ptr = null; return; }
+      if(dy > 8){ ptr.committed = true; app.style.transition='none'; }
+      else return;
+    }
+    e.preventDefault();
+    ptr.dy = Math.max(0, dy);
+    var pull = Math.min(110, ptr.dy * 0.45);          // resistance
+    app.style.transform = 'translateY(' + pull + 'px)';
+    app.style.opacity = String(1 - pull/300);
+  }, {capture:true, passive:false});
+  document.addEventListener('touchend', function(){
+    if(!ptr) return;
+    var committed = ptr.committed, dy = ptr.dy; ptr = null;
+    if(!committed) return;
+    if(dy > 90){
+      app.style.transition='transform .2s ease-out, opacity .2s ease-out';
+      app.style.opacity='0.4';
+      location.reload();
+    } else {
+      app.style.transition='transform .25s ease-out, opacity .25s ease-out';
+      app.style.transform=''; app.style.opacity='';
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape' && s && s.sheet){ closeSheet(); }
+  });
+
+  /* ---- events ---- */
+  document.addEventListener('input', function(e){
+    if(!s) return;
+    var key = e.target.getAttribute && e.target.getAttribute('data-input');
+    if(key){ s[key] = key==="profPlz" ? e.target.value.replace(/\D/g,"").slice(0,5) : e.target.value; }
+  });
+
+  document.addEventListener('click', function(e){
+    if(!s) return;
+    if (e.target.closest && e.target.closest('[data-close-sheet]')){ e.preventDefault(); closeSheet(); return; }
+    var el = e.target.closest && e.target.closest('[data-nav],[data-act],[data-task],[data-undo],[data-filter],[data-tab],[data-wf],[data-rel],[data-bill],[data-remove],[data-remove-confirm],[data-remove-cancel],[data-save],[data-sheet]');
+    if(!el) return;
+    if (el.tagName === 'A' && el.getAttribute('href') && !el.getAttribute('data-nav')) return; // real links pass through
+    e.preventDefault();
+
+    var sheetName = el.getAttribute('data-sheet');
+    if(sheetName && el.classList.contains('lc')){ openSheet(sheetName); return; }
+
+    var navTo = el.getAttribute('data-nav');
+    if(navTo){ nav(navTo, el.getAttribute('data-kid')); return; }
+
+    var wf = el.getAttribute('data-wf');
+    if(wf){ s.weekFilter = wf; renderSheet(); return; }
+
+    var tab = el.getAttribute('data-tab');
+    if(tab){ s.aufgabenTab = tab; if(s.sheet) renderSheet(); else render(); return; }
+
+    var filter = el.getAttribute('data-filter');
+    if(filter){ s.filter = filter; render(); return; }
+
+    var bill = el.getAttribute('data-bill');
+    if(bill){ s.billing = bill; render(); return; }
+
+    var rel = el.getAttribute('data-rel');
+    if(rel){ s.fRelation = (s.fRelation===rel ? "" : rel);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-rel]'), function(c){ c.classList.toggle('rel-chip--on', c.getAttribute('data-rel')===s.fRelation); });
+      return; }
+
+    var undo = el.getAttribute('data-undo');
+    if(undo){ undoAction(undo); return; }
+
+    var task = el.getAttribute('data-task');
+    var act = el.getAttribute('data-act');
+    if(task && (act==='remind'||act==='partner')){ runAction(task, act); return; }
+
+    var saveField = el.getAttribute('data-save');
+    if(saveField){
+      phCap('profile_saved');
+      post('/api/profile', {name:s.profUser, plz:s.profPlz}).then(function(){ s.profileSaved=true; DATA.userName=s.profUser; DATA.plz=s.profPlz; render(); })
+        .catch(function(){ s.profileSaved=true; render(); });
+      return;
+    }
+
+    var rm = el.getAttribute('data-remove'); if(rm){ s.removeConfirm = rm; render(); return; }
+    if(el.getAttribute('data-remove-cancel')){ s.removeConfirm=null; render(); return; }
+    var rc = el.getAttribute('data-remove-confirm');
+    if(rc){
+      s.removeConfirm=null;
+      var handBack = function(){
+        DATA.delegates=[];
+        (DATA.tasks||[]).forEach(function(t){ if(t.status==="partner"){ t.status="needs"; t.statusLine=null; } });
+        render();
+      };
+      phCap('partner_removed');
+      post('/api/partner', {remove:true}).then(handBack).catch(handBack);
+      return;
+    }
+
+    if(act==='toggle-done'){ s.doneExpanded=!s.doneExpanded; render(); return; }
+    if(act==='add-open'){ s.addOpen=true; render(); return; }
+    if(act==='add-close'){ s.addOpen=false; s.fName=""; s.fPhone=""; s.fRelation=""; render(); return; }
+    if(act==='add-person'){
+      var name=(s.fName||"").trim(); if(!name) return;
+      var ph=(s.fPhone||"").trim(); var relx=s.fRelation||"";
+      var apply=function(j){ DATA.delegates=[{id:"partner", name:name,
+          phone:(j && j.phone) || (ph?("+49 "+ph):""), relation:relx, status:""}];
+        s.addOpen=false; s.fName=""; s.fPhone=""; s.fRelation=""; render(); };
+      phCap('partner_added');
+      post('/api/partner', {name:name, phone:ph, relation:relx}).then(apply).catch(function(){ apply(null); });
+      return;
+    }
+    if(act==='cal-disconnect'){
+      var cid = el.getAttribute('data-id');
+      var drop = function(){ if(DATA.calendar){ DATA.calendar.accounts=(DATA.calendar.accounts||[]).filter(function(a){return a.id!==cid;}); DATA.calendar.connected=DATA.calendar.accounts.length>0; } s.connOpen=null; render(); };
+      post('/api/connections/disconnect', {connection_id: cid}).then(drop).catch(drop);
+      return;
+    }
+    if(act==='sugg-accept' || act==='sugg-decline'){
+      var sid = el.getAttribute('data-sid');
+      var action = act==='sugg-accept' ? 'accept' : 'decline';
+      DATA.suggestions = (DATA.suggestions||[]).filter(function(x){return x.id!==sid;});
+      render();
+      post('/api/suggestions', {id:sid, action:action}).catch(function(){});
+      phCap('suggestion_'+action);
+      return;
+    }
+    if(act==='conn-filter'){ s.connFilter = el.getAttribute('data-f') || 'alle'; render(); return; }
+    if(act==='open-safari'){ openInSafari(); return; }
+    if(act==='conn-toggle'){ var id=el.getAttribute('data-id'); s.connOpen = (s.connOpen===id? null : id); render(); return; }
+    if(act==='open-connect'){ openConnectModal(); return; }
+    if(act==='connect-close'){ var cp=document.getElementById('connect-pop'); if(cp) cp.remove(); return; }
+    if(act==='outlook-soon'){ var sl=document.getElementById('outlook-sub'); if(sl) sl.textContent='Bald verfügbar — ich sag dir Bescheid'; return; }
+    if(act==='logout'){ phCap('logout'); window.location.href='/logout'; return; }
+    if(act==='noop'){ return; }
+  });
+
+
+  /* success confirmation after OAuth (Poke's 'You're all set', Luca-style) —
+     opened by the /oauth callback redirecting to /app#connected. */
+  function runConfetti(cv){
+    if(!cv || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var host=cv.parentElement, W=host.clientWidth, H=host.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=W*dpr; cv.height=H*dpr; var ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+    var colors=['#1E2F6E','#F4C95D','#C7DBF5','#34A853','#FBF7F0'], parts=[];
+    for(var i=0;i<90;i++){ parts.push({x:W/2+(Math.random()-.5)*60, y:H*0.42, vx:(Math.random()-.5)*9, vy:-(6+Math.random()*7),
+      w:5+Math.random()*5, h:8+Math.random()*6, r:Math.random()*Math.PI, vr:(Math.random()-.5)*.3, c:colors[i%colors.length], a:1}); }
+    var t0=null;
+    function frame(ts){ if(!t0) t0=ts; var dt=(ts-t0)/1000; ctx.clearRect(0,0,W,H);
+      parts.forEach(function(p){ p.vy+=0.25; p.x+=p.vx; p.y+=p.vy; p.vx*=0.99; p.r+=p.vr; if(dt>1.6) p.a=Math.max(0,1-(dt-1.6)/0.8);
+        ctx.save(); ctx.globalAlpha=p.a; ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+      if(dt<2.4 && cv.isConnected) requestAnimationFrame(frame); else ctx.clearRect(0,0,W,H); }
+    requestAnimationFrame(frame);
+  }
+  function openConnectedModal(gmailOn){
+    if(document.getElementById('connect-pop')) return;
+    var gmail='<svg width="84" height="84" viewBox="0 0 96 96" aria-hidden="true">'+
+      '<rect x="4" y="4" width="88" height="88" rx="20" fill="#FFFDF8" stroke="rgba(30,58,138,.08)"/>'+
+      '<g transform="translate(18,26)"><path d="M0 6 v32 h10 V16 L30 31 50 16 v22 h10 V6 L30 24 Z" fill="#EA4335"/>'+
+      '<path d="M0 6 L30 24 60 6 55 2 30 17 5 2 Z" fill="#C5221F" opacity=".55"/>'+
+      '<path d="M0 6 v32 h10 V16 L0 8 Z" fill="#4285F4"/>'+
+      '<path d="M60 6 v32 h-10 V16 l10 -8 Z" fill="#34A853"/></g>'+
+      '<circle cx="78" cy="78" r="15" fill="#34A853" stroke="#FBF7F0" stroke-width="4"/>'+
+      '<path d="M71.5 78.5 l4.5 4.5 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var d=document.createElement('div');
+    d.id='connect-pop'; d.className='connect-pop';
+    d.innerHTML='<div class="pop-backdrop" data-act="connect-close"></div>'+
+      '<canvas class="confetti" id="confetti"></canvas>'+
+      '<div class="connect-card">'+
+        '<button class="closex" data-act="connect-close" aria-label="Schließen">✕</button>'+
+        '<div style="margin:8px 0 14px">'+gmail+'</div>'+
+        '<h2 class="connect-title">Alles verbunden</h2>'+
+        '<p class="connect-sub">'+(gmailOn ? 'Luca ist jetzt mit deinem Postfach &amp; Kalender verbunden — Termine fließen automatisch, und aus deinen Mails schlägt er dir Wichtiges zum Eintragen vor.' : 'Luca ist jetzt mit deinem Google-Konto verbunden — deine Termine fließen ab sofort automatisch in deinen Überblick. E-Mails lesen kommt als Nächstes.')+'</p>'+
+        '<a class="prov-row" style="justify-content:center;background:var(--ink);color:#FBF7F0" href="https://wa.me/490000000000">Zurück zu Luca in WhatsApp</a>'+
+        '<p class="connect-foot">Jederzeit trennbar unter Einstellungen → Verbindungen.</p>'+
+      '</div>';
+    (document.querySelector('.frame')||document.body).appendChild(d);
+    if(DATA.calendar) DATA.calendar.connected = true;
+    phCap('connect_success_shown');
+    runConfetti(document.getElementById('confetti'));
+  }
+
+  /* 'Verbindung hinzufügen' modal — opened from Verbindungen or the #connect deep
+     link Luca sends in WhatsApp when email integration comes up. */
+  // iOS in-app browsers (WhatsApp opens links in a WKWebView) are refused by Google's
+  // sign-in ("disallowed_useragent") — Lea saw a flash and a black screen (2026-09-22).
+  // Real Safari / Chrome on iOS carry "Safari/" or "CriOS" in the UA; a bare WKWebView doesn't.
+  function inAppBrowserIOS(){
+    var ua=navigator.userAgent||'';
+    var ios=/iPhone|iPad|iPod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    if(!ios) return false;
+    if(/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)) return false;
+    return !/Safari\//i.test(ua) || /WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(ua);
+  }
+  function openInSafari(){
+    post('/api/relink',{purpose:'connect'}).then(function(j){
+      if(!j||!j.url){ return; }
+      var u=j.url;
+      // x-safari- scheme hands the link to Safari from most in-app browsers on iOS;
+      // if the WebView ignores it, the copy below explains the manual route.
+      window.location.href='x-safari-'+u;
+      var box=document.getElementById('safari-hint'); if(box){ box.hidden=false; box.querySelector('a').href=u; }
+    });
+  }
+  function openConnectModal(){
+    if(document.getElementById('connect-pop')) return;
+    var doodle='<svg class="connect-doodle" width="56" height="56" viewBox="0 0 80 80" aria-hidden="true">'+
+      '<rect x="19" y="22" width="42" height="39" rx="8" fill="#C7DBF5" stroke="#1E3A8A" stroke-width="3"/>'+
+      '<path d="M19 33 L61 33" stroke="#1E3A8A" stroke-width="2.6"/>'+
+      '<path d="M29 16 L29 27 M51 16 L51 27" fill="none" stroke="#1E3A8A" stroke-width="3" stroke-linecap="round"/>'+
+      '<circle cx="34" cy="44" r="2.1" fill="#1E3A8A"/><circle cx="46" cy="44" r="2.1" fill="#1E3A8A"/>'+
+      '<path d="M36 50 Q40 53 44 50" fill="none" stroke="#1E3A8A" stroke-width="2.4" stroke-linecap="round"/>'+
+      '<path d="M61 36 C68 33 71 28 70 22 M70 22 L66.5 25 M70 22 L72.5 26.5" fill="none" stroke="#1E3A8A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M32 61 L29.5 71 M48 61 L50.5 71 M25.5 71 L32.5 71 M47.5 71 L54.5 71" fill="none" stroke="#1E3A8A" stroke-width="2.8" stroke-linecap="round"/></svg>';
+    var g='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8H1.2v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4.1-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8L20.1 3A12 12 0 0 0 1.2 6.6l4.1 3.1A7.2 7.2 0 0 1 12 4.8z"/></svg>';
+    var o='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="14" height="18" rx="2" fill="#0A64B5"/><rect x="10.5" y="6" width="9" height="3.4" fill="#fff" opacity=".85"/><ellipse cx="7.5" cy="12" rx="6.5" ry="6.8" fill="#0F7CD6"/><ellipse cx="7.5" cy="12" rx="3" ry="3.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg>';
+    var chev='<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+    var d=document.createElement('div');
+    d.id='connect-pop'; d.className='connect-pop';
+    d.innerHTML='<div class="pop-backdrop" data-act="connect-close"></div>'+
+      '<div class="connect-card">'+
+        '<button class="backx" data-act="connect-close" aria-label="Zurück">‹</button>'+
+        doodle+
+        '<h2 class="connect-title">Verbindung hinzufügen</h2>'+
+        '<p class="connect-sub">Verbinde Luca mit Gmail oder Outlook — Elternbriefe, Einladungen und Termine landen dann automatisch bei ihm.</p>'+
+        (inAppBrowserIOS()
+          ? '<button class="prov-row" data-act="open-safari" style="width:100%;text-align:left;font:inherit;cursor:pointer">'+g+'Mit Google fortfahren'+chev+'</button>'+
+            '<div id="safari-hint" hidden style="font-size:13.5px;color:#66759B;line-height:1.5;margin:-2px 0 12px;text-align:left">Google erlaubt die Anmeldung nicht im WhatsApp-Browser. Falls sich Safari nicht von selbst öffnet: unten rechts auf <b>···</b> tippen → <b>„In Safari öffnen“</b> — oder <a href="#" style="color:#1E2F6E;font-weight:600">diesen Link</a> lange drücken und in Safari öffnen.</div>'
+          : '<form method="post" action="/oauth/google/start" style="margin:0"><button type="submit" class="prov-row" style="width:100%;text-align:left;font:inherit;cursor:pointer">'+g+'Mit Google fortfahren'+chev+'</button></form>')+
+        '<button class="prov-row soon" data-act="outlook-soon">'+o+'Mit Outlook fortfahren<span class="soonlbl" id="outlook-sub">Bald</span></button>'+
+        '<p class="connect-foot">Jederzeit trennbar.</p>'+
+      '</div>';
+    (document.querySelector('.frame')||document.body).appendChild(d);
+    phCap('connect_modal_opened');
+  }
+
+  // #connect / #verbindungen need the app state (boot() runs after the data fetch) —
+  // navigating before it existed left every connect-link visitor on a blank page (2026-09-24)
+  function afterBoot(fn){ if (typeof s !== 'undefined' && s) fn(); else setTimeout(function(){ afterBoot(fn); }, 60); }
+  // #connect lands on the Verbindungen screen itself (Tim, 2026-09-24): she sees what
+  // is connected and the empty state's one-line context first, then taps + Hinzufügen.
+  if (location.hash === '#connect'){ try{history.replaceState(null,'',location.pathname);}catch(e){} afterBoot(function(){ nav('connections'); }); }
+  if (location.hash === '#verbindungen'){ try{history.replaceState(null,'',location.pathname);}catch(e){} afterBoot(function(){ nav('connections'); }); }
+  if (location.hash === '#connected'){ try{history.replaceState(null,'',location.pathname);}catch(e){} setTimeout(function(){openConnectedModal(false);}, 350); }
+  if (location.hash === '#connected-mail'){ try{history.replaceState(null,'',location.pathname);}catch(e){} setTimeout(function(){openConnectedModal(true);}, 350); }
+
+  /* PostHog EU — interaction analytics. Cookieless, no autocapture, pseudonymous
+     family UUID as identity. Inert unless the backend sends a key. */
+  var phCap = function(ev, props){ try{ if(window.posthog && DATA.ph && DATA.ph.key) posthog.capture(ev, props||{}); }catch(e){} };
+  function phInit(){
+    var cfg = DATA.ph || {};
+    if (!cfg.key) return;
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init(cfg.key, {api_host:"https://eu.i.posthog.com", persistence:"memory",
+      autocapture:false, capture_pageview:false, disable_session_recording:true});
+    posthog.identify(cfg.id);
+    phCap('app_opened');
+  }
+
+  /* Boot: inlined data → fetch → mock */
+  if (window.__MARA_DATA__ && window.__MARA_DATA__.userName != null) {
+    DATA = window.__MARA_DATA__; boot(); phInit();
+  } else {
+    fetch('/api/update', {credentials:'same-origin', headers:{'Accept':'application/json'}})
+      .then(function(r){ if(!r.ok) throw new Error('unauthorized'); return r.json(); })
+      .then(function(d){ if(d && d.userName!=null) DATA = d; boot(); })
+      .catch(function(){ boot(); });
+  }
+})();
+</script>
+</body>
+</html>
