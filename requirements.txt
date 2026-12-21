@@ -14,7 +14,7 @@ anthropic==0.39.0
 httpx==0.27.2
 
 # Postgres access (Supabase is plain Postgres underneath)
-psycopg[binary]==3.2.13
+psycopg[binary]==3.3.10
 # Warm connection pool — reuse connections instead of a ~1.3s fresh connect per query.
 psycopg-pool==3.2.4
 
