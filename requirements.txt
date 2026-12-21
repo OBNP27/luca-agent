@@ -1,5 +1,5 @@
 # Web framework for the webhook endpoint
-fastapi==0.115.0
+fastapi==0.168.3
 uvicorn[standard]==0.30.6
 # Required by FastAPI to parse Twilio's form-encoded webhook POSTs.
 python-multipart==0.0.9
