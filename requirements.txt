@@ -11,7 +11,7 @@ python-dotenv==1.0.1
 # anthropic-bedrock behind the same client module in src/agent.py.)
 anthropic==0.39.0
 # anthropic 0.39 passes a `proxies` arg that httpx>=0.28 removed — pin below it.
-httpx==0.27.2
+httpx==0.29.0
 
 # Postgres access (Supabase is plain Postgres underneath)
 psycopg[binary]==3.2.13
