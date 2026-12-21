@@ -25,7 +25,7 @@ twilio==9.3.0
 # slim Linux containers, so pin it for deploy.
 tzdata==2024.1
 
-google-cloud-speech==2.27.0
+google-cloud-speech==2.41.0
 # Voice replies (Sprachnotiz updates): Google Cloud Text-to-Speech, same EU posture
 # and service account as speech-to-text. See voice.synthesize.
 google-cloud-texttospeech==2.36.0
